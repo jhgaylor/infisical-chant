@@ -1,0 +1,94 @@
+on:
+  workflow_dispatch: {}
+
+jobs:
+  infisical-namespace:
+    runs-on: docker
+    container: node:22-slim
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - run: chant run --components infisical-namespace --env production --dump-outputs infisical-namespace.outputs.json
+      - name: Upload infisical-namespace outputs
+        uses: https://code.forgejo.org/actions/upload-artifact@v4
+        with:
+          name: infisical-namespace-outputs
+          path: infisical-namespace.outputs.json
+  infisical-db:
+    runs-on: docker
+    needs:
+      - infisical-namespace
+    container: node:22-slim
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Download infisical-namespace outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-namespace-outputs
+          path: .
+      - run: chant run --components infisical-db --env production --seed-outputs infisical-namespace.outputs.json --dump-outputs infisical-db.outputs.json
+      - name: Upload infisical-db outputs
+        uses: https://code.forgejo.org/actions/upload-artifact@v4
+        with:
+          name: infisical-db-outputs
+          path: infisical-db.outputs.json
+  infisical-redis:
+    runs-on: docker
+    needs:
+      - infisical-namespace
+    container: node:22-slim
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Download infisical-namespace outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-namespace-outputs
+          path: .
+      - run: chant run --components infisical-redis --env production --seed-outputs infisical-namespace.outputs.json --dump-outputs infisical-redis.outputs.json
+      - name: Upload infisical-redis outputs
+        uses: https://code.forgejo.org/actions/upload-artifact@v4
+        with:
+          name: infisical-redis-outputs
+          path: infisical-redis.outputs.json
+  infisical-migrate:
+    runs-on: docker
+    needs:
+      - infisical-db
+    container: node:22-slim
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Download infisical-db outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-db-outputs
+          path: .
+      - run: chant run --components infisical-migrate --env production --seed-outputs infisical-db.outputs.json --dump-outputs infisical-migrate.outputs.json
+      - name: Upload infisical-migrate outputs
+        uses: https://code.forgejo.org/actions/upload-artifact@v4
+        with:
+          name: infisical-migrate-outputs
+          path: infisical-migrate.outputs.json
+  infisical-app:
+    runs-on: docker
+    needs:
+      - infisical-db
+      - infisical-migrate
+      - infisical-redis
+    container: node:22-slim
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Download infisical-db outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-db-outputs
+          path: .
+      - name: Download infisical-redis outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-redis-outputs
+          path: .
+      - name: Download infisical-migrate outputs
+        uses: https://code.forgejo.org/actions/download-artifact@v4
+        with:
+          name: infisical-migrate-outputs
+          path: .
+      - run: chant run --components infisical-app --env production --seed-outputs infisical-db.outputs.json --seed-outputs infisical-redis.outputs.json --seed-outputs infisical-migrate.outputs.json

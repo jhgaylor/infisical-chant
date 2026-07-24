@@ -1,0 +1,48 @@
+{
+  "name": "infisical-on-chant",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deployment of Infisical (self-hosted) on any Kubernetes cluster, built with chant — component-based, tiered light/production/production-ha, generated CI, BYO-everything.",
+  "scripts": {
+    "tsc": "tsc --noEmit",
+    "lint": "chant lint .",
+    "test": "vitest run",
+    "build": "npm run tsc",
+    "synth:infisical-namespace": "chant build src/infisical-namespace --lexicon k8s -o dist/infisical-namespace.yaml",
+    "synth:infisical-db": "chant build src/infisical-db --lexicon k8s -o dist/infisical-db.yaml",
+    "synth:infisical-redis": "chant build src/infisical-redis --lexicon k8s -o dist/infisical-redis.yaml",
+    "synth:infisical-migrate": "chant build src/infisical-migrate --lexicon k8s -o dist/infisical-migrate.yaml",
+    "synth:infisical-app": "chant build src/infisical-app --lexicon k8s -o dist/infisical-app.yaml",
+    "synth": "npm run synth:infisical-namespace && npm run synth:infisical-db && npm run synth:infisical-redis && npm run synth:infisical-migrate && npm run synth:infisical-app && npm run synth:ops",
+    "synth:ops": "chant build ops -o dist/temporal-manifest.txt",
+    "watch": "chant run infisical-watch",
+    "reconcile": "chant run infisical-reconcile",
+    "backup": "chant run infisical-backup",
+    "restore": "chant run infisical-restore",
+    "restore-drill": "chant run infisical-restore-drill",
+    "seed": "chant run infisical-seed",
+    "rotate-auth-secret": "chant run infisical-rotate-auth-secret",
+    "teardown": "chant run infisical-teardown",
+    "local-up": "chant run infisical-local-up",
+    "local-down": "chant run infisical-local-down",
+    "generate:gitlab": "chant build --components --generate gitlab -o .gitlab/components.yml",
+    "generate:github": "chant build --components --generate github -o .github/workflows/components.yml",
+    "generate:forgejo": "chant build --components --generate forgejo -o .forgejo/workflows/components.yml",
+    "ops:build": "chant build ops"
+  },
+  "dependencies": {
+    "@intentius/chant": "^0.19.1",
+    "@intentius/chant-lexicon-k8s": "^0.19.1",
+    "@intentius/chant-lexicon-github": "^0.19.1",
+    "@intentius/chant-lexicon-gitlab": "^0.19.1",
+    "@intentius/chant-lexicon-forgejo": "^0.19.1",
+    "@intentius/chant-lexicon-temporal": "^0.19.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

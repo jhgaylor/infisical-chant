@@ -1,0 +1,29 @@
+name: Backup
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: docker
+    if: vars.DEPLOY == 'true'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBECONFIG_CONTENTS }}" > "$HOME/.kube/config"
+      - run: npm run backup
+        env:
+          INFISICAL_ENV: ${{ vars.INFISICAL_ENV }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: infisical-backup
+          path: backups/

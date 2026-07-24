@@ -1,0 +1,27 @@
+name: Reconcile
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  reconcile:
+    runs-on: docker
+    if: vars.DEPLOY == 'true' && (vars.INFISICAL_TIER == 'production' || vars.INFISICAL_TIER == 'production-ha')
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBECONFIG_CONTENTS }}" > "$HOME/.kube/config"
+      - run: npm run reconcile
+        env:
+          INFISICAL_ENV: ${{ vars.INFISICAL_ENV }}
+          INFISICAL_TIER: ${{ vars.INFISICAL_TIER }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

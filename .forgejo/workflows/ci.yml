@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run tsc
+      - run: npx chant lint .
+      - run: npx vitest run
+      - name: Fail on generated CI drift
+        run: |
+          npx chant build --components --generate github -o .github/workflows/components.yml
+          git diff --exit-code .github/workflows/components.yml
+          npx chant build --components --generate gitlab -o .gitlab/components.yml
+          git diff --exit-code .gitlab/components.yml
+          npx chant build --components --generate forgejo -o .forgejo/workflows/components.yml
+          git diff --exit-code .forgejo/workflows/components.yml

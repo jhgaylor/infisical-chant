@@ -1,0 +1,57 @@
+stages:
+  - wave-1
+  - wave-2
+  - wave-3
+  - wave-4
+
+infisical-namespace:
+  stage: wave-1
+  image: node:22-slim
+  script:
+    - chant run --components infisical-namespace --env production --dump-outputs infisical-namespace.outputs.json
+  artifacts:
+    paths:
+      - infisical-namespace.outputs.json
+
+infisical-db:
+  stage: wave-2
+  image: node:22-slim
+  script:
+    - chant run --components infisical-db --env production --seed-outputs infisical-namespace.outputs.json --dump-outputs infisical-db.outputs.json
+  needs:
+    - infisical-namespace
+  artifacts:
+    paths:
+      - infisical-db.outputs.json
+
+infisical-redis:
+  stage: wave-2
+  image: node:22-slim
+  script:
+    - chant run --components infisical-redis --env production --seed-outputs infisical-namespace.outputs.json --dump-outputs infisical-redis.outputs.json
+  needs:
+    - infisical-namespace
+  artifacts:
+    paths:
+      - infisical-redis.outputs.json
+
+infisical-migrate:
+  stage: wave-3
+  image: node:22-slim
+  script:
+    - chant run --components infisical-migrate --env production --seed-outputs infisical-db.outputs.json --dump-outputs infisical-migrate.outputs.json
+  needs:
+    - infisical-db
+  artifacts:
+    paths:
+      - infisical-migrate.outputs.json
+
+infisical-app:
+  stage: wave-4
+  image: node:22-slim
+  script:
+    - chant run --components infisical-app --env production --seed-outputs infisical-db.outputs.json --seed-outputs infisical-redis.outputs.json --seed-outputs infisical-migrate.outputs.json
+  needs:
+    - infisical-db
+    - infisical-migrate
+    - infisical-redis

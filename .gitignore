@@ -1,0 +1,8 @@
+node_modules/
+dist/
+ops/dist/
+*.log
+.DS_Store
+coverage/
+.chant-cache/
+backups/

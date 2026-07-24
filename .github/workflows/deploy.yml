@@ -1,0 +1,31 @@
+name: Deploy
+
+# Gated: inert until the repo variable DEPLOY=true and a "production"
+# GitHub environment holding the target cluster's kubeconfig both exist.
+# The generated component pipeline (components.yml, `chant build
+# --components --generate github`) does the actual per-component
+# build/lint/synth/apply, dependency-ordered; this workflow only decides
+# whether that pipeline is allowed to touch a real cluster.
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    if: vars.DEPLOY == 'true'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBECONFIG_CONTENTS }}" > "$HOME/.kube/config"
+      - run: npx chant run --components all --env "${INFISICAL_ENV:-prod}"
+        env:
+          INFISICAL_ENV: ${{ vars.INFISICAL_ENV }}

@@ -1,0 +1,62 @@
+include:
+  - local: .gitlab/components.yml
+
+stages:
+  - check
+  - deploy
+  - lifecycle
+
+check:
+  stage: check
+  image: node:22
+  script:
+    - npm install
+    - npm run tsc
+    - npx chant lint .
+    - npx vitest run
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+deploy:
+  stage: deploy
+  image: node:22
+  script:
+    - npm install
+    - mkdir -p "$HOME/.kube" && echo "$KUBECONFIG_CONTENTS" > "$HOME/.kube/config"
+    - npx chant run --components all --env "${INFISICAL_ENV:-prod}"
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $DEPLOY == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+watch:
+  stage: lifecycle
+  image: node:22
+  script:
+    - npm install
+    - mkdir -p "$HOME/.kube" && echo "$KUBECONFIG_CONTENTS" > "$HOME/.kube/config"
+    - npm run watch
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $DEPLOY == "true"
+
+reconcile:
+  stage: lifecycle
+  image: node:22
+  script:
+    - npm install
+    - mkdir -p "$HOME/.kube" && echo "$KUBECONFIG_CONTENTS" > "$HOME/.kube/config"
+    - npm run reconcile
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $DEPLOY == "true" && ($INFISICAL_TIER == "production" || $INFISICAL_TIER == "production-ha")
+
+backup:
+  stage: lifecycle
+  image: node:22
+  script:
+    - npm install
+    - mkdir -p "$HOME/.kube" && echo "$KUBECONFIG_CONTENTS" > "$HOME/.kube/config"
+    - npm run backup
+  artifacts:
+    paths:
+      - backups/
+    expire_in: 30 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $DEPLOY == "true"
